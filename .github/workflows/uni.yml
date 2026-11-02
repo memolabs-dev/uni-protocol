@@ -2,7 +2,9 @@ name: uni
 
 # All jobs run on disposable GitHub-hosted runners. No repository workflow
 # executes third-party build scripts on maintainer-operated infrastructure.
-on: [push, pull_request]
+on:
+  push:
+  workflow_dispatch:
 
 concurrency:
   group: uni-${{ github.ref }}
