@@ -1,24 +1,30 @@
 use std::path::PathBuf;
 
-/// Locate the sibling CLI binary at runtime instead of retaining Cargo's
+/// Locate the CLI binary at runtime first, instead of retaining Cargo's
 /// compile-time path. A copied or relocated target directory can otherwise
 /// leave `CARGO_BIN_EXE_uni` pointing at the old checkout.
+///
+/// The sibling lookup assumes the test executable sits in `target/*/deps`.
+/// Since Rust 1.100 (2026-11-09) Cargo can build test executables under
+/// `target/debug/build/<pkg>/<hash>/`, where no sibling `uni` exists, so the
+/// compile-time path is the fallback rather than a panic.
 pub fn bin() -> PathBuf {
-    let deps = std::env::current_exe()
+    let name = format!("uni{}", std::env::consts::EXE_SUFFIX);
+    let sibling = std::env::current_exe()
         .expect("test executable path")
         .parent()
-        .expect("test executable must have a parent")
-        .to_path_buf();
-    let binary = deps
-        .parent()
-        .expect("test executable must be in target/*/deps")
-        .join(format!("uni{}", std::env::consts::EXE_SUFFIX));
+        .and_then(|deps| deps.parent())
+        .map(|dir| dir.join(&name));
+    if let Some(binary) = sibling.filter(|path| path.is_file()) {
+        return binary;
+    }
+    let compiled = PathBuf::from(env!("CARGO_BIN_EXE_uni"));
     assert!(
-        binary.is_file(),
-        "CLI binary missing at {}",
-        binary.display()
+        compiled.is_file(),
+        "CLI binary missing next to the test executable and at {}",
+        compiled.display()
     );
-    binary
+    compiled
 }
 
 /// Find the workspace from the test process rather than its compilation path.
