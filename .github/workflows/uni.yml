@@ -10,6 +10,9 @@ concurrency:
   group: uni-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   # Core portability: the crates must compile and their unit tests must pass on
   # every supported platform. The shell verifier is platform-gated (`sh -c` on
